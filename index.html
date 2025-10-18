@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Página Romântica — Spotify Style</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#121212; --card:#181818; --muted:#b3b3b3; --accent:#1db954; --glass: rgba(255,255,255,0.04);
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0f0f0f 0%, #0b0b0b 100%);color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+    .container{width:980px;max-width:98%;display:grid;grid-template-columns:300px 1fr;gap:24px}
+    .left{background:var(--card);border-radius:12px;padding:18px;display:flex;flex-direction:column;align-items:center}
+    .cover{width:100%;aspect-ratio:1/1;border-radius:8px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,0.6)}
+    .cover img{width:100%;height:100%;object-fit:cover;display:block}
+    .info{width:100%;margin-top:14px;text-align:center}
+    .title{font-size:20px;font-weight:700;margin-bottom:6px}
+    .subtitle{color:var(--muted);font-size:13px}
+    .actions{display:flex;gap:10px;margin-top:14px}
+    .btn{background:var(--accent);color:#000;padding:10px 14px;border-radius:999px;font-weight:600;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+    .btn.secondary{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.06)}
+    .right{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:12px;padding:18px}
+    .playlist-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+    .playlist-title{font-size:18px;font-weight:700}
+    .playlist-sub{color:var(--muted);font-size:13px}
+    .track-list{margin-top:8px}
+    .track{display:grid;grid-template-columns:40px 1fr 60px;gap:12px;align-items:center;padding:10px;border-radius:8px;cursor:default}
+    .track:hover{background:var(--glass)}
+    .index{color:var(--muted);text-align:center}
+    .track-info{display:flex;flex-direction:column}
+    .track-name{font-weight:600}
+    .track-artist{color:var(--muted);font-size:13px}
+    .track-duration{color:var(--muted);font-size:13px;text-align:right}
+    .heart{width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;border:1px solid rgba(255,255,255,0.06);cursor:pointer}
+    .heart.liked{background:rgba(29,185,84,0.12);border-color:rgba(29,185,84,0.25)}
+    .playbar{position:fixed;left:50%;transform:translateX(-50%);bottom:20px;background:linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));padding:10px 16px;border-radius:999px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,0.6)}
+    .mini-cover{width:44px;height:44px;border-radius:6px;overflow:hidden}
+    .progress{width:360px;height:6px;background:rgba(255,255,255,0.06);border-radius:10px;overflow:hidden}
+    .progress > i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),#72e29d);border-radius:10px}
+    @media (max-width:760px){.container{grid-template-columns:1fr;}.playbar{left:12px;transform:none;width:calc(100% - 24px)}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="left">
+      <div class="cover">
+        <img id="mainCover" src="./img/Imagem do WhatsApp de 2025-10-16 à(s) 23.22.02_6948ae2e.jpg" alt="Capa romântica">
+      </div>
+      <div class="info">
+        <div class="title">Meu Eterno Amor</div>
+        <div class="subtitle">Para você sempre se lembrar o quanto eu te amo.</div>
+        <div class="actions">
+          <button id="playBtn" class="btn">▶ Reproduzir</button>
+          <a id="openPlaylist" class="btn secondary" href="#" target="_blank" rel="noopener noreferrer">Abrir no Spotify</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="playlist-head">
+        <div>
+          <div class="playlist-title">Faixas</div>
+          <div class="playlist-sub">2h 47min</div>
+        </div>
+        <div class="playlist-sub">Por Você ❤</div>
+      </div>
+
+      <div class="track-list" id="trackList"></div>
+    </div>
+  </div>
+
+  <div class="playbar" id="playbar">
+    <div class="mini-cover"><img src="./img/Imagem do WhatsApp de 2025-10-17 à(s) 22.39.59_b25e01f7.jpg" alt="mini" style="width:100%;height:100%;object-fit:cover"></div>
+    <div style="min-width:120px">
+      <div id="miniTitle" style="font-weight:600">Amor Vem Cá</div>
+      <div style="font-size:13px;color:var(--muted)">Armandinho</div>
+    </div>
+    <div class="progress"><i id="progBar"></i></div>
+    <button id="barPlay" class="btn" style="padding:8px 10px">▶</button>
+  </div>
+
+  <script>
+    const PLAYLIST_URL = 'https://open.spotify.com/playlist/6jpIbCQxrZUnVmiHbYZJGB';
+    document.getElementById('openPlaylist').href = PLAYLIST_URL;
+
+    const tracks = [
+      { name: 'Levo Comigo', artist: 'Restart', duration: '3:25' },
+      { name: 'Preciso Me Encontrar', artist: 'Cartola', duration: '3:50' },
+      { name: 'LEAL', artist: 'Djonga, Coyote Beatz, Rapaz do Dre', duration: '4:02' },
+      { name: 'Porque Eu Te Amo', artist: 'ANAVITÓRIA', duration: '3:17' },
+      { name: 'Eduardo e Mônica', artist: 'Legião Urbana', duration: '4:32' },
+      { name: 'Pontos de Exclamação', artist: 'Jovem Dionisio', duration: '3:22' },
+      { name: 'Universo de Coisas Que Eu Desconheço', artist: 'ANAVITÓRIA, Lagum', duration: '3:47' },
+      { name: 'Ai, Amor', artist: 'ANAVITÓRIA', duration: '2:53' },
+      { name: 'Se Essa Vida Fosse um Filme', artist: 'Giulia Be', duration: '2:44' },
+      { name: 'Vê Se Não Demora', artist: 'ResenhaDaBlakk, Kiaz, Agnes Nunes', duration: '3:55' },
+      { name: 'Um Anjo do Céu', artist: 'Maskavo', duration: '3:39' },
+      { name: 'Tempo Perdido', artist: 'Legião Urbana', duration: '4:28' },
+      { name: 'Sua Mãe Vai Me Amar', artist: 'Turma do Pagode', duration: '2:51' },
+      { name: 'LET THE WORLD BURN', artist: 'Chris Grey', duration: '3:18' },
+      { name: 'Rosas e Rimas', artist: 'Sain', duration: '2:57' },
+      { name: 'Serenata Existencialista', artist: 'O Grilo', duration: '3:36' },
+      { name: 'This I Love', artist: 'Guns N’ Roses', duration: '5:34' },
+      { name: 'Lonely Day', artist: 'System Of A Down', duration: '2:47' },
+      { name: 'You Are My Destiny', artist: 'Paul Anka', duration: '2:43' },
+      { name: 'Baby I’m Yours', artist: 'Arctic Monkeys', duration: '2:38' },
+      { name: 'Best Friend', artist: 'Rex Orange County', duration: '2:57' },
+      { name: 'Eyes Don’t Lie', artist: 'Isabel LaRosa', duration: '2:33' },
+      { name: 'Nuts', artist: 'Lil Peep, rainy bear', duration: '3:21' },
+      { name: 'About U', artist: 'Lil Peep', duration: '2:46' },
+      { name: 'Star Shopping', artist: 'Lil Peep', duration: '3:21' },
+      { name: 'Idiota', artist: 'Jão', duration: '3:05' },
+      { name: 'Essa Eu Fiz Pro Nosso Amor', artist: 'Jão', duration: '3:54' },
+      { name: 'Exagerado', artist: 'Cazuza', duration: '3:03' },
+      { name: 'Aliança', artist: 'Tribalistas', duration: '3:26' }
+    ];
+
+    const trackListEl = document.getElementById('trackList');
+    tracks.forEach((t,i)=>{
+      const tr = document.createElement('div');
+      tr.className = 'track';
+      tr.innerHTML = `
+        <div class="index">${i+1}</div>
+        <div class="track-info">
+          <div class="track-name">${t.name}</div>
+          <div class="track-artist">${t.artist}</div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:flex-end;gap:10px">
+          <div class="track-duration">${t.duration}</div>
+          <div class="heart" data-liked="false" title="Curtir">♡</div>
+        </div>
+      `;
+      tr.querySelector('.heart').addEventListener('click', e=>{
+        const el = e.currentTarget;
+        const liked = el.getAttribute('data-liked') === 'true';
+        el.setAttribute('data-liked', !liked);
+        el.classList.toggle('liked', !liked);
+        el.textContent = !liked ? '♥' : '♡';
+      });
+      trackListEl.appendChild(tr);
+    });
+
+    const playBtn = document.getElementById('playBtn');
+    const barPlay = document.getElementById('barPlay');
+    const prog = document.getElementById('progBar');
+    let playing = false; let progVal = 0; let progTimer = null;
+
+    function startProgress(){
+      if(progTimer) clearInterval(progTimer);
+      progTimer = setInterval(()=>{
+        progVal += 0.8;
+        if(progVal>100) progVal = 0;
+        prog.style.width = progVal + '%';
+      },300);
+    }
+    function stopProgress(){ if(progTimer) clearInterval(progTimer); progTimer=null }
+
+    function togglePlay(){
+      playing = !playing;
+      playBtn.textContent = playing ? '⏸ Pausar' : '▶ Reproduzir';
+      barPlay.textContent = playing ? '⏸' : '▶';
+      if(playing) startProgress(); else stopProgress();
+    }
+    playBtn.addEventListener('click', togglePlay);
+    barPlay.addEventListener('click', togglePlay);
+
+    document.getElementById('mainCover').addEventListener('click', ()=>{
+      const url = prompt('Cole a URL de uma imagem para usar como capa (ou cancele)');
+      if(url){
+        document.getElementById('mainCover').src = url;
+        document.querySelector('.mini-cover img').src = url;
+      }
+    });
+  </script>
+</body>
+</html>
